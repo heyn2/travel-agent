@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>성남 토박이에게 물어봐~</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111833;
+      --line:#1e2a4a;
+      --text:#e5e7eb;
+      --muted:#9aa3b2;
+      --brand:#30d5c8;
+      --brand2:#ffb86b;
+      --bubble-ai:#152246;
+      --bubble-user:#173b2e;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Apple SD Gothic Neo,Noto Sans KR,sans-serif;
+    }
+    a{color:var(--brand); text-decoration:none}
+    .wrap{max-width:980px; margin:28px auto; padding:0 16px;}
+    .header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight:800; font-size:22px;
+    }
+    .brand .logo{
+      width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--brand),#5bf7eb);
+      display:flex; align-items:center; justify-content:center; color:#06231f; font-weight:900;
+      box-shadow:0 8px 20px rgba(48,213,200,.25);
+    }
+    .actions{display:flex; gap:8px}
+    .btn{
+      height:38px; padding:0 14px; border-radius:10px; border:1px solid var(--line);
+      background:transparent; color:var(--text); cursor:pointer;
+    }
+    .btn.primary{background:var(--brand); color:#06231f; border:0; font-weight:800}
+    .btn[disabled]{opacity:.6; cursor:not-allowed}
+
+    .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+    .filters{display:flex; flex-wrap:wrap; gap:8px; padding:12px; border-bottom:1px solid var(--line); background:rgba(255,255,255,.02)}
+    .sel, .input{
+      height:38px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:#0e1530; color:var(--text);
+    }
+    .sel{min-width:140px}
+    .input{flex:1 1 420px}
+    .hint{font-size:12px; color:var(--muted); margin:6px 0 0 12px}
+
+    #log{height:58vh; min-height:380px; overflow:auto; padding:18px;}
+    .row{display:flex; gap:10px; margin:12px 0; align-items:flex-end;}
+    .row.user{justify-content:flex-end;}
+    .avatar{
+      width:34px; height:34px; border-radius:10px; flex:0 0 34px; background:#0e1530; border:1px solid var(--line);
+      display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--brand);
+    }
+    .row.user .avatar{color:var(--brand2)}
+    .bubble{
+      max-width:72%; padding:12px 14px; border-radius:14px; line-height:1.55; word-break:break-word;
+      border:1px solid var(--line); box-shadow:0 6px 14px rgba(0,0,0,.2);
+      background:var(--bubble-ai);
+    }
+    .row.user .bubble{background:var(--bubble-user);}
+    .bubble h3{margin:0 0 6px 0; font-size:15px}
+    .bubble table{width:100%; border-collapse:collapse; margin:6px 0}
+    .bubble th,.bubble td{border-bottom:1px dashed var(--line); padding:6px 6px; text-align:left; font-size:14px}
+    .meta{font-size:11px; color:var(--muted); margin-top:6px}
+    .welcome{
+      background:linear-gradient(135deg, rgba(48,213,200,.08), rgba(255,184,107,.08));
+      border:1px dashed var(--line); padding:12px; border-radius:12px; margin-bottom:8px; font-size:14px;
+    }
+
+    .footer{border-top:1px solid var(--line); padding:12px; background:#0f1733}
+    .form{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .file{position:relative; overflow:hidden; display:inline-block; height:38px; padding:0 12px;
+      border:1px dashed var(--line); border-radius:10px; background:#0e1530; color:var(--muted); cursor:pointer;}
+    .file input{position:absolute; left:0; top:0; width:100%; height:100%; opacity:0; cursor:pointer;}
+    .send{height:38px; padding:0 16px; border:0; border-radius:10px; color:#06231f; background:var(--brand); font-weight:800; cursor:pointer;}
+    .send[disabled]{opacity:.6; cursor:not-allowed}
+    .spinner{width:16px; height:16px; border:2px solid #06231f; border-top-color:transparent; border-radius:50%;
+      display:inline-block; animation:spin .8s linear infinite; vertical-align:-3px; margin-right:6px;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .bubble pre{background:#0a0f22; color:#dbe2f2; padding:10px; border-radius:8px; overflow:auto}
+    .bubble code{background:#0a0f22; color:#dbe2f2; padding:1px 4px; border-radius:4px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">🍜</div>
+        <div>성남 맛잘알봇</div>
+      </div>
+      <div class="actions">
+        <button id="reset" class="btn">대화 초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <form id="f" class="filters" enctype="multipart/form-data">
+        <select class="sel" name="area" id="area">
+          <option value="">지역(전체)</option>
+          <option>정자동</option>
+          <option>서현/수내</option>
+          <option>판교</option>
+          <option>야탑</option>
+          <option>운중동</option>
+          <option>구미동</option>
+          <option>분당구</option>
+        </select>
+
+        <select class="sel" name="category" id="category">
+          <option value="">종류(전체)</option>
+          <option>한식</option>
+          <option>국밥/해장국</option>
+          <option>우동/소바</option>
+          <option>라멘</option>
+          <option>파스타/양식</option>
+          <option>스시/덮밥</option>
+          <option>버거</option>
+          <option>막국수/냉면</option>
+          <option>아시안</option>
+        </select>
+
+        <select class="sel" name="price" id="price">
+          <option value="">예산(전체)</option>
+          <option>1만원대</option>
+          <option>2만원대</option>
+          <option>3만원대 이상</option>
+        </select>
+
+        <select class="sel" name="purpose" id="purpose">
+          <option value="">상황(전체)</option>
+          <option>가족외식</option>
+          <option>데이트</option>
+          <option>식사모임</option>
+          <option>혼밥</option>
+          <option>회식</option>
+        </select>
+
+        <input class="input" name="message" id="message" placeholder="예) 정자동 데이트용 파스타 2만원대 추천" autocomplete="off"/>
+
+        <label class="file">파일 첨부
+          <input type="file" name="files" id="files" multiple/>
+        </label>
+        <button id="sendBtn" class="send">보내기</button>
+      </form>
+      <div class="hint">필터는 선택만 해도 적용됩니다. (Shift+Enter 줄바꿈 / Enter 전송)</div>
+
+      <div id="log">
+        <div class="welcome">
+          <b>환영합니다!</b><br>
+          성남(분당/판교/정자/서현/야탑 등) 맛집을 상황·예산·종류별로 추천해 드려요.<br>
+          <small>※ 영업시간/가격은 변동 가능 — 최신 리뷰/링크로 교차 확인합니다.</small>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="hint">개인정보는 올리지 마세요. CSV를 첨부하면 “카테고리별 매장수 차트” 같은 분석도 가능해요.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const log   = document.getElementById('log');
+    const form  = document.getElementById('f');
+    const input = document.getElementById('message');
+    const send  = document.getElementById('sendBtn');
+    const reset = document.getElementById('reset');
+
+    function esc(s){return (s||'').replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))}
+    function fmt(s){return esc(s).replace(/\n/g,'<br>')}
+
+    function add(role, text){
+      const row = document.createElement('div');
+      row.className = 'row ' + (role === 'user' ? 'user' : 'assistant');
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? '나' : 'AI';
+
+      const body = document.createElement('div');
+      body.style.minWidth = '0';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.innerHTML = fmt(text || '');
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = new Date().toLocaleTimeString();
+
+      body.appendChild(bubble);
+      body.appendChild(meta);
+
+      if(role === 'user'){ row.appendChild(body); row.appendChild(avatar); }
+      else { row.appendChild(avatar); row.appendChild(body); }
+
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    input.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && !e.shiftKey){
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+
+      const fd = new FormData(form);
+      const text = (fd.get('message') || '').trim();
+      const area = fd.get('area') || '';
+      const category = fd.get('category') || '';
+      const price = fd.get('price') || '';
+      const purpose = fd.get('purpose') || '';
+
+      let userEcho = text || '성남 맛집 추천 부탁해';
+      const chips = [area && `지역:${area}`, category && `종류:${category}`, price && `예산:${price}`, purpose && `상황:${purpose}`].filter(Boolean);
+      if(chips.length) userEcho += `\n(${chips.join(', ')})`;
+      add('user', userEcho);
+
+      try{
+        send.disabled = true;
+        send.innerHTML = '<span class="spinner"></span>검색 중';
+        const r = await fetch('/send', { method:'POST', body:fd });
+        const data = await r.json();
+        if(data.error){
+          add('assistant', '오류: ' + data.error);
+        }else{
+          for(const m of data.messages){
+            add(m.role === 'user' ? 'user' : 'assistant', m.content || '(파일 전송)');
+          }
+        }
+      }catch(err){
+        add('assistant', '네트워크 오류: ' + (err?.message || err));
+      }finally{
+        send.disabled = false;
+        send.textContent = '보내기';
+        document.getElementById('files').value = '';
+        input.value = '';
+        input.focus();
+      }
+    });
+
+    reset.addEventListener('click', async ()=>{
+      await fetch('/reset', { method:'POST' });
+      log.innerHTML = '';
+      const w = document.createElement('div');
+      w.className = 'welcome';
+      w.innerHTML = '<b>대화를 새로 시작했어요.</b><br>예) 판교 가족외식 2만원대 한식 3곳만 표로';
+      log.appendChild(w);
+      input.focus();
+    });
+  </script>
+</body>
+</html>
